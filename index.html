@@ -202,6 +202,12 @@
   .spd button{border:0;cursor:pointer;font:900 13px var(--serif);color:#e6cd98;padding:4px 10px;background:rgba(10,5,2,.55);box-shadow:inset 0 0 0 2px rgba(10,5,2,.8)}
   .spd button.on{background:#a8641c;color:#fff1cf;box-shadow:inset 0 0 0 2px #ffb04a}
   .pop{font:700 12px var(--serif);letter-spacing:.15em;color:#c9a46a;margin-top:4px}
+  .bitx{font:500 13px/1.8 var(--serif);margin:6px 0 8px;min-width:210px;color:#ecd9ae}
+  .opt.armed{background:#8a2a16;color:#fff1cf}
+  #whdel{margin-top:8px}
+  #bi .opt{margin-right:6px}
+  #ri{font:500 13px/1.8 var(--serif)}
+  .rally{top:calc(108px + env(safe-area-inset-top,0px))}
 </style>
 </head>
 <body>
@@ -236,11 +242,14 @@
 
 <div id="hudcol" class="hudcol" hidden>
   <div class="panel clock"><canvas id="sunc" width="88" height="88"></canvas><div class="ct"><div id="dayn" class="dn"></div><div id="phase" class="ph"></div><div id="pop" class="pop"></div><div class="spd" id="spd"><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></div><div class="dbar"><i id="dbar"></i></div></div></div>
+  <div id="ri" class="panel" hidden></div>
   <div id="res" class="panel"></div>
-  <div id="wh" class="panel" hidden><div class="whh"><span id="whtitle"></span><button id="whx" class="whx">×</button></div><div id="whgrid" class="whgrid"></div></div>
+  <div id="wh" class="panel" hidden><div class="whh"><span id="whtitle"></span><button id="whx" class="whx">×</button></div><div id="whgrid" class="whgrid"></div><button id="whdel" class="opt">拆除</button></div>
+  <div id="bi" class="panel" hidden><div class="whh"><span id="bitl"></span><button id="bix" class="whx">×</button></div><div id="bitx" class="bitx"></div><button id="bileave" class="opt" hidden>讓他們出來</button><button id="bidel" class="opt">拆除</button></div>
 </div>
 <div id="toast" class="toast"></div>
 <button id="techBtn" class="plank techbtn" hidden><span class="face jag" data-amp="4" data-sd="12" style="--fs:15px;--py:10px;--px:18px;--ls:.15em">科技樹　<b id="rpb">0</b></span></button>
+<button id="rallyBtn" class="plank techbtn rally" hidden><span class="face jag" data-amp="4" data-sd="14" style="--fs:15px;--py:10px;--px:18px;--ls:.25em">召集</span></button>
 <div id="tech" class="techp" hidden><div class="techbox"><div class="techh"><div><span class="era">石器時代</span><span id="rpv" class="rpv"></span></div><button id="techx" class="whx">×</button></div><div id="techgrid" class="techgrid"></div></div></div>
 <div id="over" class="over" hidden><div class="ovbox"><div class="ovt">全員覆滅</div><div id="ovm" class="ovm"></div><div class="ovb"><button id="ovBack" class="opt big">回到前一天</button><button id="ovLobby" class="opt big">返回大廳</button></div></div></div>
 <div id="bmenu" class="bmenu" hidden><button id="rel" class="plank" hidden><span class="face jag" data-amp="4" data-sd="7" style="--fs:16px;--py:11px;--px:30px;--ls:.25em">取消控制</span></button><div class="bbar jag" data-amp="5" data-sd="41"><div class="btitle">建造</div><div class="bitems"><button id="b_fire" class="bitem"><canvas id="ic_fire" width="88" height="88"></canvas><span class="bn">火堆</span><span class="bc"></span></button><button id="b_foodwh" class="bitem" hidden><canvas id="ic_foodwh" width="88" height="88"></canvas><span class="bn">食物倉庫</span><span class="bc"></span></button><button id="b_woodwh" class="bitem" hidden><canvas id="ic_woodwh" width="88" height="88"></canvas><span class="bn">木頭倉庫</span><span class="bc"></span></button><button id="b_stonewh" class="bitem" hidden><canvas id="ic_stonewh" width="88" height="88"></canvas><span class="bn">石頭倉庫</span><span class="bc"></span></button></div></div></div>
@@ -451,6 +460,7 @@ function collide(){
 }
 function drawRing(t){
   for(const R of residents){
+    if(R.inHut)continue;
     const on=R===sel,a=on?.5:(sel?.22:.55+Math.sin(t*3)*.25),r=on?19:19+(sel?0:Math.sin(t*3)*2);
     ctx.save();ctx.translate(R.x,R.y);ctx.strokeStyle='rgba(255,246,200,'+a+')';ctx.lineWidth=on?1.8:1.3;
     ctx.beginPath();ctx.ellipse(0,1,r,r*.78,0,0,7);ctx.stroke();ctx.restore();
@@ -459,7 +469,7 @@ function drawRing(t){
 
 /* ---------- the resident ---------- */
 const residents=[],npcs=[],invaders=[];let me=null,sel=null,uidR=1;
-function newResident(x,y,ang,look){return{id:uidR++,x,y,ang,tx:null,ty:null,phase:0,speed:0,moving:false,act:null,carry:false,carryFood:0,tool:null,job:null,hp:100,maxhp:100,atk:20,stuck:0,hurtT:0,regen:0,look:look||0,logTarget:null,chopTarget:null,rockTarget:null,auto:null,autoT:0,garrison:null,wandering:false,wanderT:1+Math.random()*3,path:null,pg:null,planT:0,forcePath:false,stuckN:0,okT:0,eat:null,resume:null};}
+function newResident(x,y,ang,look){return{id:uidR++,x,y,ang,tx:null,ty:null,phase:0,speed:0,moving:false,act:null,carry:false,carryFood:0,tool:null,job:null,hp:100,maxhp:100,atk:20,stuck:0,hurtT:0,regen:0,look:look||0,sex:'m',age:4,life:14+Math.random()*4,child:false,old:false,inHut:null,unreachable:false,logTarget:null,chopTarget:null,rockTarget:null,auto:null,autoT:0,garrison:null,wandering:false,wanderT:1+Math.random()*3,path:null,pg:null,planT:0,forcePath:false,stuckN:0,okT:0,eat:null,resume:null};}
 me=newResident(0,0,Math.PI/2,0);residents.push(me);
 const SPEED=95;
 function star(cx,cy,R,rot){
@@ -468,12 +478,12 @@ function star(cx,cy,R,rot){
   ctx.closePath();
 }
 const LOOK1={"#7d6d60": "#6b7468", "#4d4038": "#3f4a44", "#978678": "#808c80", "#5f5146": "#4e5a52", "#a6968a": "#8f9d92", "#8c7c6f": "#778578", "#6a5b50": "#5d6b60", "#9a8a7c": "#86948a", "#b4a597": "#a0afa3", "#6b4c36": "#5b3d2a", "#553a28": "#8a3f22", "#3e2a1c": "#5e2a16", "#5a3d27": "#a8561f", "#33220f": "#6d3512", "#5b4130": "#3f3a34", "#46311f": "#2f2b26", "#35241a": "#221f1b"};
-const cc=c=>me.look&&LOOK1[c]||c;
+const cc=c=>(me.old&&OLDG[c])||(me.look&&LOOK1[c])||c;
 function drawResident(t){
   const s=Math.sin(me.phase),k=Math.min(1,me.speed/SPEED);
   const breathe=Math.sin(t*2.2)*.35;
   ctx.save();ctx.translate(me.x,me.y);
-  if(me.garrison)ctx.scale(.72,.72);
+  {const sc=(me.garrison?.72:1)*(me.child?.7:1);if(sc!==1)ctx.scale(sc,sc);}
   ctx.fillStyle='rgba(0,0,0,.26)';ctx.beginPath();ctx.ellipse(1.5,2.5,17,13,me.ang,0,7);ctx.fill();
   ctx.rotate(me.ang); // local: facing +x
   const rr=rng(11);
@@ -555,6 +565,11 @@ function drawResident(t){
     if(me.tool==='axe')drawAxe();else if(me.tool==='pick')drawPick();else drawSpear();
     ctx.restore();
   }
+  if(me.sex==='f'){
+    const hg2=ctx.createLinearGradient(-18,0,0,0);hg2.addColorStop(0,cc('#33220f'));hg2.addColorStop(1,cc('#5a3d27'));
+    ctx.fillStyle=hg2;ctx.beginPath();ctx.ellipse(-8,0,11,7.5,0,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(15,8,3,.35)';ctx.lineWidth=.7;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(-3,i*1.8);ctx.lineTo(-17,i*1.4);ctx.stroke();}
+  }
   // head: bare, short brown hair, beard
   ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(1.6,1.4,8.8,8.2,0,0,7);ctx.fill();
   ctx.fillStyle='#d5a07c';ctx.beginPath();ctx.ellipse(1.2,0,8.6,8,0,0,7);ctx.fill();
@@ -595,11 +610,16 @@ const hitMe=(px,py)=>{const w=toWorld(px,py);return Math.hypot(w.x-me.x,w.y-me.y
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);pan=null;return;}
-  if(e.button===2){if(placing){placing=null;updateMenu();}else if(controlling){me=sel;setTarget(e.clientX,e.clientY);}pan=null;return;} // right click = cancel / move order
+  if(e.button===2){if(placing){if(placing==='fence'&&fenceStart){fenceStart=null;}else{placing=null;updateMenu();}}else if(controlling){const w0=toWorld(e.clientX,e.clientY),bb0=bldgs.find(q=>inBldg(q,w0));if(bb0)openInfo(bb0);else{me=sel;setTarget(e.clientX,e.clientY);}}pan=null;return;} // right click = cancel / move order
+  if(placing==='fence'){
+    const w0=toWorld(e.clientX,e.clientY);fenceDown=true;fenceHad=!!fenceStart;
+    if(!fenceStart)fenceStart=fenceSnap(w0.x,w0.y,null);
+    hover.x=e.clientX;hover.y=e.clientY;hover.in=true;pan=null;return;
+  }
   pan={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};
 });
 cv.addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse'){hover.x=e.clientX;hover.y=e.clientY;hover.in=true;}
+  if(e.pointerType==='mouse'||fenceDown){hover.x=e.clientX;hover.y=e.clientY;hover.in=true;}
   const p=ptrs.get(e.pointerId);if(!p)return;
   p.x=e.clientX;p.y=e.clientY;
   if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch>0)zoomBy(d/pinch);pinch=d;return;}
@@ -607,21 +627,31 @@ cv.addEventListener('pointermove',e=>{
 });
 function endPtr(e){
   ptrs.delete(e.pointerId);pinch=0;
+  if(fenceDown){
+    fenceDown=false;
+    if(e.type==='pointerup'&&fenceStart){
+      const w0=toWorld(e.clientX,e.clientY),end=fenceSnap(w0.x,w0.y,fenceStart);
+      if(Math.hypot(end.x-fenceStart.x,end.y-fenceStart.y)>=24)commitFence(end);
+      else if(fenceHad)fenceStart=null;
+    }
+    pan=null;return;
+  }
   if(pan&&ptrs.size===0&&e.type==='pointerup'&&Math.hypot(e.clientX-pan.sx,e.clientY-pan.sy)<8){
     const w=toWorld(e.clientX,e.clientY);
     if(sel)me=sel;
     if(placing)tryPlace(w.x,w.y);
     else{
-      const hr=residentAt(w.x,w.y),wh=whAt(w.x,w.y);
+      const hr=residentAt(w.x,w.y),wh=whAt(w.x,w.y),bb=bldgs.find(q=>inBldg(q,w));
       if(hr)setControl(sel!==hr,hr);
       else if(wh&&controlling)autoToggle(wh);
       else if(wh)toggleWh(wh.type);
+      else if(bb&&!controlling)openInfo(bb);
       else{
-        closeWh();
+        closeWh();closeInfo();
         if(controlling){
           const near20=q=>Math.hypot(q.x-w.x,q.y-w.y)<20;
           const hA=nearestAnimal(w.x,w.y,24),hM=meats.find(near20),hL=looseLogs.find(near20),hS=looseStones.find(near20);
-          const bp=bldgs.find(q=>!q.done&&inBldg(q,w)),dep=bldgs.find(q=>q.done&&q.type!=='fence'&&inBldg(q,w)),tw=bldgs.find(q=>q.done&&q.type==='tower'&&inBldg(q,w));
+          const bp=bldgs.find(q=>!q.done&&inBldg(q,w)),dep=bldgs.find(q=>q.done&&q.type!=='fence'&&inBldg(q,w)),tw=bldgs.find(q=>q.done&&q.type==='tower'&&inBldg(q,w)),hu=bldgs.find(q=>q.done&&q.type==='hut'&&inBldg(q,w));
           const hI=nearestInvader(w.x,w.y,28);
           if(hI)commandFight(hI);
           else if(hA)commandHunt(hA);
@@ -629,6 +659,7 @@ function endPtr(e){
           else if(hL)commandGather('wood',hL);
           else if(hS)commandGather('stone',hS);
           else if(bp)commandBuild(bp);
+          else if(hu)commandEnterHut(hu);
           else if(tw){const c=residents.find(R=>R.garrison===tw.id);if(!c)commandGarrison(tw);else if(c!==me)setControl(true,c);}
           else if(dep&&me.carry)commandDeliver();
           else{const tr=treeAt(w.x,w.y),rk=tr?null:rockAt(w.x,w.y);if(tr)commandChop(tr);else if(rk)commandMine(rk);else setTarget(e.clientX,e.clientY);}
@@ -665,7 +696,7 @@ const BT={
   berry:{name:'漿果叢',wood:4,stone:0,time:4,fp:38,hp:60,max:3,tech:'foraging'},
   spike:{name:'尖樁陣',wood:6,stone:0,time:3,fp:28,hp:60,max:6,tech:'stakes'},
   tower:{name:'瞭望塔',wood:12,stone:4,time:7,fp:34,hp:150,max:4,tech:'archery'},
-  fence:{name:'木柵欄',wood:2,stone:0,time:0,fp:0,hp:0,max:12,fence:1}
+  fence:{name:'木柵欄',wood:2,stone:0,time:0,fp:0,hp:0,max:40,fence:1}
 };
 let bldgs=[],placing=null,looseLogs=[],looseStones=[],meats=[],food=[],chopped=new Set(),mined=new Set(),killed=new Set(),fx=[],menuKey='',uidN=1,tt=0,animTimer=0,hudT=0,whOpen=null,ate=0;
 const stock={wood:0,stone:0},bad=new Set(),sparks=[],hover={x:0,y:0,in:false},animals=new Map(),animalDefs=new Map(),whSlots=[];
@@ -1011,7 +1042,7 @@ function rebuildWh(){
   p.hidden=false;
 }
 function closeWh(){if(whOpen){whOpen=null;rebuildWh();}}
-function toggleWh(type){whOpen=whOpen===type?null:type;rebuildWh();}
+function toggleWh(type){closeInfo();whOpen=whOpen===type?null:type;rebuildWh();}
 function setSlots(slots,res,n){
   slots.forEach((d,i)=>{
     const on=i<n,b=d.lastChild;d.classList.toggle('on',on);
@@ -1026,6 +1057,7 @@ function updateHud(){
   document.getElementById('dbar').style.width=(u*100).toFixed(1)+'%';
   drawSkyIcon(u);
   document.getElementById('pop').textContent='居民 '+residents.length+'/'+popCap();
+  updateRi();updateInfo();
   document.getElementById('rpb').textContent=research?('研發 '+Math.floor(research.t/TECH[research.id].time*100)+'%'):rp;
   if(techOpen){const k=rp+'|'+(research?research.id:'')+'|'+techs.size;if(k!==techKey){techKey=k;renderTech();}const e=document.getElementById('tprog');if(e&&research)e.style.width=(research.t/TECH[research.id].time*100)+'%';}
   let any=false;
@@ -1049,9 +1081,10 @@ function updateWorld(dt){
   if(day!==lastDay){lastDay=day;snaps[day]=snapshot();for(const k in snaps)if(+k<day-3)delete snaps[k];}
   if(u>=.75&&ate<day){ate=day;nightEat();}
   if(!over&&u>=.75&&waveDay<day){waveDay=day;spawnWave();}
-  if(!over&&day===1&&u>=.25&&wander===0){wander=1;spawnWanderer();}
+  if(!over&&day===1&&u>=.25&&wander===0){wander=1;spawnWanderer(true);}
   if(!over&&day>=2&&u>=.25&&wDay<day){wDay=day;if(residents.length+npcs.length<popCap())spawnWanderer();}
-  updateResearch(dt);updateBuildings(dt);
+  updateResearch(dt);updateBuildings(dt);updateHuts(dt);
+  for(const R of residents.slice())ageStep(R,dt);
   animTimer-=dt;if(animTimer<=0){animTimer=.5;syncAnimals();}
   for(const A of animals.values())updateAnimal(A,dt);
   const key=bldgs.map(b=>b.type+(b.done?1:0)).join(',')+'|'+(placing||'')+'|'+techs.size;
@@ -1231,7 +1264,7 @@ function jobStep(dt){
   const face=(x,y)=>{me.ang+=angDiff(me.ang,Math.atan2(y-me.y,x-me.x))*Math.min(1,dt*10);};
   const near=(x,y,r)=>{if(Math.hypot(x-me.x,y-me.y)<r){me.tx=null;return true;}me.tx=x;me.ty=y;return false;};
   if(me.act){
-    const a=me.act;a.t+=dt;me.tx=null;
+    const a=me.act;a.t+=dt*(me.child?.5:1);me.tx=null;
     if(a.k==='chop'){
       me.tool='axe';face(a.T.x,a.T.y);a.T.shake=1;
       const n=Math.floor(a.t*3.5);
@@ -1272,12 +1305,16 @@ function jobStep(dt){
       me.tool='spear';face(a.A.x,a.A.y);
       if(!a.done&&a.t>=.28){a.done=true;if(a.inv){if(invaders.includes(a.A)&&Math.hypot(a.A.x-me.x,a.A.y-me.y)<46)hitInvader(a.A,me.atk+(techs.has('stonespear')?10:0));}else if(animals.has(a.A.id)&&Math.hypot(a.A.x-me.x,a.A.y-me.y)<46)a.mid=killAnimal(a.A);}
       if(a.t>=(a.dur||.55)){me.act=null;if(a.mid)me.job={k:'haul',mid:a.mid};}
+    }else if(a.k==='enter'){
+      face(a.b.x,a.b.y);
+      if(a.t>=.8){me.act=null;me.job=null;me.inHut=a.b.id;me.x=a.b.x;me.y=a.b.y;me.tx=null;me.speed=0;toast('居民走進了茅屋');}
     }else if(a.k==='climb'){
       face(a.b.x,a.b.y);
       if(a.t>=1.2){me.act=null;me.job=null;me.garrison=a.b.id;me.x=a.b.x;me.y=a.b.y+2;me.tx=null;me.speed=0;toast('居民登上了瞭望塔');}
     }else{
       face(a.b.x,a.b.y);const tm=a.b.time||BT[a.b.type].time;a.b.prog=Math.min(1,a.t/tm);
-      if(a.t>=tm){a.b.done=true;a.b.prog=1;a.b.hp=BT[a.b.type].hp;addExp(5);me.act=null;me.job=null;toast(BT[a.b.type].name+'建好了');}
+      if(a.t>=tm){a.b.done=true;a.b.prog=1;a.b.hp=BT[a.b.type].hp;addExp(5);me.act=null;
+        {const q=(me.job&&me.job.queue)||[];let nx=null;while(q.length){const id=q.shift(),nb=bldgs.find(x=>x.id===id&&!x.done);if(nb&&!siteClaim(nb)){nx={k:'build',bid:nb.id,queue:q};break;}}me.job=nx;if(!nx)toast(BT[a.b.type].name+'建好了');}}
     }
     return;
   }
@@ -1320,6 +1357,10 @@ function jobStep(dt){
     const Q=rockById(j.rid);if(!Q||mined.has(Q.id)){me.job=null;return;}
     me.tool='pick';me.rockTarget=Q;
     if(near(Q.x,Q.y,Q.w+18))me.act={k:'mine',t:0,Q,n:0};
+  }else if(j.k==='enterhut'){
+    const b=bldgs.find(x=>x.id===j.bid);
+    if(!b||!b.done||residents.filter(R=>R!==me&&R.inHut===b.id).length>=2){me.job=null;return;}
+    if(near(b.x,b.y+40,24))me.act={k:'enter',t:0,b};
   }else if(j.k==='garrison'){
     const b=bldgs.find(x=>x.id===j.bid);
     if(!b||!b.done||residents.some(R=>R!==me&&R.garrison===b.id)){me.job=null;return;}
@@ -1347,7 +1388,7 @@ function drawHpBar(x,y,w,f){
   ctx.fillStyle=f>.5?'#79d85a':f>.25?'#e0b43a':'#d9472f';ctx.fillRect(x-w/2,y,w*Math.max(0,f),3);
 }
 function fxText(x,y,txt,c){fx.push({x,y,vx:0,vy:-34,l:0,m:.9,k:'dmg',txt,c,r:0});}
-function residentAt(wx,wy){let best=null,bd=Math.max(22,34/ZOOM);for(const R of residents){const d=Math.hypot(R.x-wx,R.y-wy);if(d<bd){bd=d;best=R;}}return best;}
+function residentAt(wx,wy){let best=null,bd=Math.max(22,34/ZOOM);for(const R of residents){if(R.inHut)continue;const d=Math.hypot(R.x-wx,R.y-wy);if(d<bd){bd=d;best=R;}}return best;}
 function nearestInvader(x,y,r){let best=null,bd=r;for(const I of invaders){const d=Math.hypot(I.x-x,I.y-y);if(d<bd){bd=d;best=I;}}return best;}
 function commandFight(I){startJob({k:'fight',iid:I.id},I.x,I.y);}
 function offscreen(cx,cy,rmin,rmax){
@@ -1362,12 +1403,12 @@ function offscreen(cx,cy,rmin,rmax){
 /* movement shared by residents and the wanderer (acts on `me`) */
 function stepNpc(N,dt){
   const tg=doneFire()||residents[0];if(!tg)return;
-  if(Math.hypot(tg.x-N.x,tg.y-N.y)<(doneFire()?95:55)){npcs.splice(npcs.indexOf(N),1);residents.push(N);wander=2;toast('一位流浪者加入了隊伍');return;}
+  if(Math.hypot(tg.x-N.x,tg.y-N.y)<(doneFire()?95:55)){npcs.splice(npcs.indexOf(N),1);residents.push(N);wander=2;toast((N.sex==='f'?'一位女':'一位男')+'流浪者加入了隊伍');return;}
   N.tx=tg.x;N.ty=tg.y;moveStep(dt);
 }
-function spawnWanderer(){
+function spawnWanderer(first){
   const c=doneFire()||residents[0];if(!c)return;
-  const p=offscreen(c.x,c.y,700,900);npcs.push(newResident(p.x,p.y,0,(residents.length+npcs.length)%2));
+  const p=offscreen(c.x,c.y,700,900);const sex=first?'f':(Math.random()<.5?'f':'m'),N=newResident(p.x,p.y,0,sex==='f'?1:0);N.sex=sex;N.age=3+Math.random()*3;npcs.push(N);
   toast('遠處有個人影，正朝這裡走來…');
 }
 function spawnWave(){
@@ -1383,10 +1424,11 @@ function damageResident(R,dmg){
   R.hp-=dmg;R.hurtT=.25;R.regen=-4;fxText(R.x,R.y-20,'-'+dmg,'#ff6a4a');
   if(R.hp<=0)killResident(R);
 }
-function killResident(R){
+function killResident(R,why){
   fxBurst(R.x,R.y,8,'puff',10);
   const i=residents.indexOf(R);if(i>=0)residents.splice(i,1);
   if(sel===R)setControl(false);
+  if(why==='age')toast((R.sex==='f'?'一位女性':'一位男性')+'居民因年邁而去世了');
   if(!residents.length)gameOver();
 }
 function damageBuilding(b,dmg){
@@ -1447,7 +1489,7 @@ const TECH={
   stoneaxe:{name:'石斧',desc:'砍樹時間縮短 35%。',cost:5,time:20,req:[],tier:1},
   stonepick:{name:'石鎬',desc:'採石時間縮短 35%，每塊岩石多掉 1 顆石頭。',cost:5,time:20,req:[],tier:1},
   stonespear:{name:'石矛',desc:'居民攻擊力 +10（20 → 30）。',cost:6,time:25,req:[],tier:1},
-  shelter:{name:'棲身之所',desc:'解鎖「茅屋」。每間茅屋人口上限 +2，有空位時流浪者會陸續加入。',cost:8,time:30,req:[],tier:1},
+  shelter:{name:'棲身之所',desc:'解鎖「茅屋」。每間人口上限 +2，有空位時流浪者會陸續加入；一男一女兩位成年居民住進同一間茅屋，約 100 秒會生出小孩。',cost:8,time:30,req:[],tier:1},
   foraging:{name:'採集',desc:'解鎖「漿果叢」，會穩定產出食物。',cost:6,time:25,req:[],tier:1},
   smoking:{name:'煙燻保存',desc:'食物保存期 ×1.5。',cost:10,time:40,req:['foraging'],tier:2},
   stakes:{name:'尖木樁',desc:'解鎖「尖樁陣」，入侵者踩上去會受傷。',cost:10,time:35,req:['stonespear'],tier:2},
@@ -1506,6 +1548,12 @@ function drawHut(b){
   ctx.fillStyle='#5a3d1a';ctx.beginPath();ctx.arc(0,0,4,0,7);ctx.fill();
   ctx.fillStyle='#1b100a';ctx.beginPath();ctx.ellipse(0,31,8,5,0,0,Math.PI);ctx.fill();
   ctx.fillStyle='rgba(80,120,50,.35)';ctx.beginPath();ctx.ellipse(-16,-10,8,4,.5,0,7);ctx.fill();
+  const occ=residents.filter(R=>R.inHut===b.id);
+  if(occ.length){
+    ctx.fillStyle='rgba(12,6,3,.7)';ctx.beginPath();ctx.roundRect(-26,-52,52,16,7);ctx.fill();
+    occ.forEach((R,i)=>{ctx.fillStyle=R.sex==='f'?'#ff9bb0':'#9fd2ff';ctx.beginPath();ctx.arc(-16+i*11,-44,4,0,7);ctx.fill();});
+    ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(3,-47,19,6);ctx.fillStyle='#ff7a8a';ctx.fillRect(3,-47,19*Math.min(1,(b.breed||0)/100),6);
+  }
   ctx.restore();
 }
 function drawBerry(b){
@@ -1614,7 +1662,7 @@ function pushBldg(e,b,isMe){
 
 /* ---------- path finding, exclusive targets, eating ---------- */
 const PC=24;
-function obstructed(x,y,clr){
+function obstructed(x,y,clr,skipFence){
   const cx=Math.floor(x/TC),cy=Math.floor(y/TC);
   for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)for(const T of treesInCell(cx+i,cy+j)){
     if(chopped.has(T.id))continue;const dx=T.x-x,dy=T.y-y,r=T.tr+clr;if(dx*dx+dy*dy<r*r)return true;
@@ -1625,7 +1673,7 @@ function obstructed(x,y,clr){
   }
   for(const b of bldgs){
     if(!b.done)continue;
-    if(b.type==='fence'){for(const s of b.segs)if(segDist(x,y,s)<7+clr)return true;continue;}
+    if(b.type==='fence'){if(!skipFence){const bb=fenceBB(b);if(x>bb.x0-clr-10&&x<bb.x1+clr+10&&y>bb.y0-clr-10&&y<bb.y1+clr+10)for(const s of b.segs)if(segDist(x,y,s)<7+clr)return true;}continue;}
     const k=bcol(b);if(!k)continue;
     if(k.c){const dx=b.x-x,dy=b.y-y,r=k.c+clr-9;if(dx*dx+dy*dy<r*r)return true;}
     else if(Math.abs(x-b.x)<k.hw+clr&&Math.abs(y-(b.y+2))<k.hh+clr)return true;
@@ -1643,12 +1691,12 @@ class MinHeap{
   push(n){const a=this.a;a.push(n);let i=a.length-1;while(i>0){const p=(i-1)>>1;if(a[p].f<=a[i].f)break;[a[p],a[i]]=[a[i],a[p]];i=p;}}
   pop(){const a=this.a,t=a[0],l=a.pop();if(a.length){a[0]=l;let i=0;for(;;){let m=i;const L=2*i+1,R=L+1;if(L<a.length&&a[L].f<a[m].f)m=L;if(R<a.length&&a[R].f<a[m].f)m=R;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m;}}return t;}
 }
-function findPath(x0,y0,x1,y1){
+function findPathCore(x0,y0,x1,y1,m,maxIt,clr){
   if(Math.hypot(x1-x0,y1-y0)>2600)return null;
   const sx=Math.round(x0/PC),sy=Math.round(y0/PC);let gx=Math.round(x1/PC),gy=Math.round(y1/PC);
-  const m=20,minx=Math.min(sx,gx)-m,maxx=Math.max(sx,gx)+m,miny=Math.min(sy,gy)-m,maxy=Math.max(sy,gy)+m;
+  const minx=Math.min(sx,gx)-m,maxx=Math.max(sx,gx)+m,miny=Math.min(sy,gy)-m,maxy=Math.max(sy,gy)+m;
   const bc=new Map(),key=(ix,iy)=>ix*100003+iy;
-  const bl=(ix,iy)=>{const k=key(ix,iy);let v=bc.get(k);if(v===undefined){v=obstructed(ix*PC,iy*PC,18);bc.set(k,v);}return v;};
+  const bl=(ix,iy)=>{const k=key(ix,iy);let v=bc.get(k);if(v===undefined){v=obstructed(ix*PC,iy*PC,clr);bc.set(k,v);}return v;};
   let goalMoved=false;
   if(bl(gx,gy)){
     let ok=false;
@@ -1663,7 +1711,7 @@ function findPath(x0,y0,x1,y1){
   g.set(key(sx,sy),0);H.push({x:sx,y:sy,f:hh(sx,sy),g:0});
   const dirs=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
   let it=0,found=false;
-  while(H.size&&it++<6000){
+  while(H.size&&it++<maxIt){
     const n=H.pop(),k=key(n.x,n.y);if(n.g>g.get(k))continue;
     if(n.x===gx&&n.y===gy){found=true;break;}
     for(const[dx,dy,c]of dirs){
@@ -1691,7 +1739,7 @@ function nextWaypoint(E,tx,ty,dt){
   if(E.planT<=0){
     E.planT=.35;
     if(!E.forcePath&&clearLine(E.x,E.y,tx,ty,11)){E.path=null;E.noPath=false;}
-    else if(!E.path){E.path=findPath(E.x,E.y,tx,ty);E.noPath=!E.path;if(!E.path)E.planT=1.2;}
+    else if(!E.path){E.path=findPath(E.x,E.y,tx,ty);E.noPath=!E.path;if(!E.path){E.planT=1.2;E.unreachable=true;}}
   }
   if(E.path&&E.path.length){
     while(E.path.length&&Math.hypot(E.path[0].x-E.x,E.path[0].y-E.y)<16)E.path.shift();
@@ -1729,14 +1777,14 @@ function commandGather(res,it){
 function commandDeliver(){if(me.carry==='meat')commandHaul(null);else commandGather(me.carry==='log'?'wood':'stone',null);}
 function commandChop(T){if(treeClaim(T)){busy();return;}startJob({k:'chop',tid:T.id},T.x,T.y);}
 function commandMine(Q){if(rockClaim(Q)){busy();return;}startJob({k:'mine',rid:Q.id},Q.x,Q.y);}
-function commandBuild(b){if(siteClaim(b)){busy();return;}startJob({k:'build',bid:b.id},b.x,b.y);}
+
 /* eating: everyone gathers at the fire each night */
 function nightEat(){
   if(!residents.length)return;
   const f=doneFire(),N=residents.length,keep=me;
   residents.forEach((R,i)=>{
     me=R;if(R.carry)dropCarried();
-    R.resume={job:R.job,garrison:R.garrison};if(R.garrison)leaveTower(R);R.job=null;R.act=null;R.tx=null;R.path=null;R.tool=null;R.wandering=false;
+    R.resume={job:R.job,garrison:R.garrison,hut:R.inHut};if(R.garrison)leaveTower(R);if(R.inHut)leaveHut(R);R.job=null;R.act=null;R.tx=null;R.path=null;R.tool=null;R.wandering=false;
     const a=i/N*Math.PI*2+.6;
     R.eat={t:0,timeout:45,spot:f?{x:f.x+Math.cos(a)*80,y:f.y+Math.sin(a)*72}:{x:R.x,y:R.y}};
   });
@@ -1750,7 +1798,7 @@ function stepEat(R,dt){
     if(f)R.ang+=angDiff(R.ang,Math.atan2(f.y-R.y,f.x-R.x))*Math.min(1,dt*6);
     const bite=Math.floor(a.t/.85);
     if(bite!==a.bite&&a.t%.85>.4){a.bite=bite;fxBurst(R.x+Math.cos(R.ang)*8,R.y+Math.sin(R.ang)*8,3,'chip',5);}
-    if(a.t>=a.dur){R.act=null;R.eat=null;R.job=R.resume&&R.resume.garrison?{k:'garrison',bid:R.resume.garrison}:(R.resume?R.resume.job:null);R.resume=null;rp+=1;fxText(R.x,R.y-34,'+1 研究點','#9be08a');}
+    if(a.t>=a.dur){R.act=null;R.eat=null;R.job=R.resume&&R.resume.hut?{k:'enterhut',bid:R.resume.hut}:R.resume&&R.resume.garrison?{k:'garrison',bid:R.resume.garrison}:(R.resume?R.resume.job:null);R.resume=null;rp+=1;fxText(R.x,R.y-34,'+1 研究點','#9be08a');}
     moveStep(dt);return;
   }
   const sp=e.spot;
@@ -1765,7 +1813,8 @@ function moveStep(dt){
   let targetSpeed=0;
   if(me.tx!==null){
     const wp=nextWaypoint(me,me.tx,me.ty,dt),dx=wp.x-me.x,dy=wp.y-me.y,d=Math.hypot(dx,dy);
-    if(wp.final&&d<3){me.tx=null;}
+    if(me.unreachable){me.unreachable=false;if(!me.wandering&&me===sel&&perf-(me.ut||0)>4){me.ut=perf;toast('走不過去（可能被柵欄圍住了）');}me.tx=null;me.path=null;me.pg=null;me.wandering=false;if(me.job)markBad();}
+    else if(wp.final&&d<3){me.tx=null;}
     else{
       const want=Math.atan2(dy,dx);
       me.ang+=angDiff(me.ang,want)*Math.min(1,dt*10);
@@ -1792,6 +1841,7 @@ function stepResident(R,dt){
   if(R.hp<R.maxhp){R.regen+=dt;if(R.regen>2.5){R.regen=0;R.hp=Math.min(R.maxhp,R.hp+1);}}
   if(R.eat){stepEat(R,dt);return;}
   if(R.garrison){stepGarrison(R,dt);return;}
+  if(R.inHut){stepInHut(R,dt);return;}
   if(!R.job&&!R.act&&!R.auto&&(!R.tx||R.wandering)){
     const I=pickDefendTarget(R);
     if(I){R.job={k:'fight',iid:I.id};R.wandering=false;R.tx=null;R.path=null;}
@@ -1829,7 +1879,7 @@ function fenceOK(F){
   if(bldgs.filter(b=>b.type==='fence').length>=BT.fence.max)return false;
   for(const s of F.segs){
     const m=Math.hypot(s.x2-s.x1,s.y2-s.y1),k=Math.max(1,Math.ceil(m/12));
-    for(let i=0;i<=k;i++){const x=s.x1+(s.x2-s.x1)*i/k,y=s.y1+(s.y2-s.y1)*i/k;if(obstructed(x,y,4))return false;}
+    for(let i=0;i<=k;i++){const x=s.x1+(s.x2-s.x1)*i/k,y=s.y1+(s.y2-s.y1)*i/k;if(obstructed(x,y,4,true))return false;}
   }
   return true;
 }
@@ -1874,13 +1924,6 @@ function drawFenceBlueprint(b,t,alpha,ok){
   if(b.prog>0&&!b.done){ctx.fillStyle='rgba(10,5,2,.6)';ctx.fillRect(b.x-34,py+16,68,6);ctx.fillStyle='#ffb04a';ctx.fillRect(b.x-34,py+16,68*b.prog,6);}
   ctx.restore();
 }
-function drawFenceGhost(t){
-  if(!hover.in)return;
-  const p=toWorld(hover.x,hover.y);
-  if(!fenceStart){ctx.save();ctx.globalAlpha=.7;ctx.strokeStyle='#9fd2ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y-22);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.stroke();ctx.restore();return;}
-  const F=fenceLine(fenceStart.x,fenceStart.y,p.x,p.y);
-  drawFenceBlueprint({segs:F.segs,x:(F.x1+F.x2)/2,y:(F.y1+F.y2)/2,wood:0,need:{wood:F.n*BT.fence.wood,stone:0},prog:0,done:false},t,.75,fenceOK(F));
-}
 function damageSeg(b,s,dmg){
   s.hp-=dmg;fxText((s.x1+s.x2)/2,Math.min(s.y1,s.y2)-30,'-'+dmg,'#ffb04a');fxBurst((s.x1+s.x2)/2,(s.y1+s.y2)/2,2,'chip',8);
   if(s.hp<=0){b.segs.splice(b.segs.indexOf(s),1);fxBurst((s.x1+s.x2)/2,(s.y1+s.y2)/2,10,'chip',24);if(!b.segs.length)demolish(b);}
@@ -1916,7 +1959,7 @@ function idleStep(R,dt){
   R.wanderT=2;
 }
 function pickDefendTarget(R){
-  if(!invaders.length)return null;
+  if(!invaders.length||R.child)return null;
   const f=doneFire();let best=null,bd=1e9;
   for(const I of invaders){
     const dr=Math.hypot(I.x-R.x,I.y-R.y),dc=f?Math.hypot(I.x-f.x,I.y-f.y):1e9;
@@ -1928,7 +1971,7 @@ function pickTarget(I){
   if(I.breachT>0&&I.tgt&&I.tgt.seg&&I.tgt.o.segs&&I.tgt.o.segs.includes(I.tgt.seg))return I.tgt;
   if(I.noPath){const f=nearestSegAll(I);if(f){I.breachT=6;return{kind:'b',o:f.b,seg:f.s};}}
   let best=null,bd=260;
-  for(const R of residents){if(R.garrison)continue;const d=Math.hypot(R.x-I.x,R.y-I.y);if(d<bd){bd=d;best={kind:'r',o:R};}}
+  for(const R of residents){if(R.garrison||R.inHut)continue;const d=Math.hypot(R.x-I.x,R.y-I.y);if(d<bd){bd=d;best={kind:'r',o:R};}}
   if(best)return best;
   bd=1e18;
   for(const b of bldgs){
@@ -1938,14 +1981,14 @@ function pickTarget(I){
     if(d<bd){bd=d;best={kind:'b',o:b,seg};}
   }
   if(best)return best;
-  for(const R of residents){if(R.garrison)continue;const d=Math.hypot(R.x-I.x,R.y-I.y);if(d<bd){bd=d;best={kind:'r',o:R};}}
+  for(const R of residents){if(R.garrison||R.inHut)continue;const d=Math.hypot(R.x-I.x,R.y-I.y);if(d<bd){bd=d;best={kind:'r',o:R};}}
   return best;
 }
 function updateInvader(I,dt){
   I.cd-=dt;I.hurtT=Math.max(0,I.hurtT-dt);I.swing=Math.max(0,I.swing-dt);I.tt-=dt;I.breachT=(I.breachT||0)-dt;
   if(I.tt<=0){I.tt=.4;I.tgt=pickTarget(I);}
   let tg=I.tgt;
-  if(tg&&(tg.kind==='r'?(!residents.includes(tg.o)||tg.o.garrison):!bldgs.includes(tg.o)))tg=I.tgt=null;
+  if(tg&&(tg.kind==='r'?(!residents.includes(tg.o)||tg.o.garrison||tg.o.inHut):!bldgs.includes(tg.o)))tg=I.tgt=null;
   let want=0,ang=I.ang;
   if(tg){
     const o=tg.o;let ox,oy,reach;
@@ -1969,22 +2012,6 @@ function updateInvader(I,dt){
   if(want>0&&mv<want*dt*.3){I.stuck=(I.stuck||0)+dt;if(I.stuck>.5){I.stuck=0;I.path=null;I.planT=0;I.forcePath=true;}}else I.stuck=0;
   I.ph+=mv*.3;
 }
-function demolish(b){
-  const B=BT[b.type],N=needOf(b),w=Math.floor((b.done?N.wood:(b.wood||0))*.5),s=Math.floor((b.done?N.stone:(b.stone||0))*.5);
-  bldgs=bldgs.filter(q=>q!==b);
-  for(const R of residents.slice())if(R.garrison===b.id){R.garrison=null;R.x=b.x;R.y=b.y+40;damageResident(R,20);}
-  const spot=()=>{
-    if(b.segs&&b.segs.length){const g=b.segs[(Math.random()*b.segs.length)|0];return{x:(g.x1+g.x2)/2+(Math.random()-.5)*20,y:(g.y1+g.y2)/2+(Math.random()-.5)*20};}
-    return{x:b.x+(Math.random()-.5)*84,y:b.y+(Math.random()-.5)*50};
-  };
-  for(let i=0;i<w;i++){const p=spot();looseLogs.push({id:uid(),x:p.x,y:p.y,ang:Math.random()*3.14});}
-  for(let i=0;i<s;i++){const p=spot();looseStones.push({id:uid(),x:p.x,y:p.y,ang:Math.random()*3.14});}
-  fxBurst(b.x,b.y,22,'chip',70);fxBurst(b.x,b.y,8,'puff',60);
-  for(const r of['wood','stone'])if(stock[r]>capOf(r))stock[r]=capOf(r);
-  if(food.length>capOf('food'))food.length=capOf('food');
-  if(whOpen===b.type)closeWh();
-  menuKey='';toast(B.name+(b.done?'被入侵者拆毀了':'的藍圖被破壞了'));
-}
 function drawTower(b){
   ctx.save();ctx.translate(b.x,b.y);
   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(6,26,30,10,0,0,7);ctx.fill();
@@ -1999,6 +2026,186 @@ function drawTower(b){
   ctx.strokeStyle='#3a2616';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-7,16);ctx.lineTo(-7,34);ctx.moveTo(7,16);ctx.lineTo(7,34);ctx.stroke();
   ctx.restore();
 }
+/* ---------- people, huts, building info & demolish, fence drawing, rally ---------- */
+const OLDG={'#5a3d27':'#a9a9a4','#33220f':'#7e7e79'};
+let fenceDown=false,fenceHad=false,infoB=null;
+function applyPerson(R,o){
+  R.sex=o.sex||'m';R.age=o.age==null?4:o.age;R.life=o.life||(14+Math.random()*4);R.child=!!o.child;
+  R.maxhp=R.child?50:100;R.atk=R.child?10:20;R.hp=Math.min(R.hp,R.maxhp);R.old=R.age>=R.life*.75;R.look=R.sex==='f'?1:0;R.inHut=o.inHut||null;
+}
+function ageStep(R,dt){
+  R.age+=dt/DAYLEN;
+  if(R.child&&R.age>=2){R.child=false;R.maxhp=100;R.hp=Math.min(100,R.hp+50);R.atk=20;toast('一個小孩長大了');}
+  if(!R.old&&R.age>=R.life*.75)R.old=true;
+  if(R.age>=R.life)killResident(R,'age');
+}
+function leaveHut(R){const b=bldgs.find(q=>q.id===R.inHut);R.inHut=null;if(b){R.x=b.x;R.y=b.y+38;}R.speed=0;R.tx=null;}
+function stepInHut(R,dt){
+  const b=bldgs.find(q=>q.id===R.inHut&&q.done);
+  if(!b){R.inHut=null;return;}
+  R.x=b.x;R.y=b.y;R.tx=null;R.speed=0;
+}
+function commandEnterHut(b){
+  if(me.child||me.age<2){toast('小孩不能進茅屋繁殖');return;}
+  const occ=residents.filter(R=>R.inHut===b.id||(R!==me&&R.job&&R.job.k==='enterhut'&&R.job.bid===b.id)).length;
+  if(occ>=2){toast('這間茅屋已經住滿了');return;}
+  startJob({k:'enterhut',bid:b.id},b.x,b.y);
+}
+function birthAt(b){
+  const sex=Math.random()<.5?'f':'m',C=newResident(b.x,b.y+38,Math.PI/2,sex==='f'?1:0);
+  C.sex=sex;C.age=0;C.child=true;C.maxhp=50;C.hp=50;C.atk=10;residents.push(C);
+  fxBurst(b.x,b.y,10,'puff',20);fxText(b.x,b.y-44,'+1','#ff9bb0');toast('茅屋裡誕生了一個新生命！');
+}
+function updateHuts(dt){
+  for(const b of bldgs){
+    if(!b.done||b.type!=='hut')continue;
+    const occ=residents.filter(R=>R.inHut===b.id);
+    const ok=occ.length===2&&occ.some(R=>R.sex==='f'&&!R.child)&&occ.some(R=>R.sex==='m'&&!R.child);
+    if(!ok){b.breed=0;continue;}
+    if(residents.length+npcs.length>=popCap()){
+      b.breed=Math.min(b.breed||0,100);
+      if(!b.fullWarned){b.fullWarned=true;toast('人口已滿，需要更多茅屋才能迎接新生命');}
+      continue;
+    }
+    b.fullWarned=false;b.breed=(b.breed||0)+dt;
+    if(b.breed>=100){b.breed=0;birthAt(b);}
+  }
+}
+/* rally: call everybody back to the camp */
+function rallyAll(){
+  const f=doneFire(),c=f||campInfo();
+  if(!c){toast('還沒有營地可以召集');return;}
+  const keep=me,N=residents.length;let n=0;
+  residents.forEach((R,i)=>{
+    if(R.eat)return;
+    me=R;
+    if(R.garrison)leaveTower(R);
+    if(R.inHut)leaveHut(R);
+    if(R.carry)dropCarried();
+    R.job=null;R.act=null;R.auto=null;R.tool=null;R.wandering=false;R.path=null;R.planT=0;R.forcePath=false;R.stuckN=0;R.stuck=0;
+    const a=i/Math.max(1,N)*Math.PI*2+.4,r=f?96:60;
+    R.tx=c.x+Math.cos(a)*r;R.ty=c.y+Math.sin(a)*r*.85;n++;
+  });
+  me=keep;toast(n?'已召集所有居民回營地':'居民正在吃飯');
+}
+/* building info panel + demolish */
+function openInfo(b){closeWh();infoB=b.id;updateInfo();}
+function closeInfo(){if(infoB!==null){infoB=null;document.getElementById('bi').hidden=true;}}
+function wireDel(btn,getB){
+  btn.onclick=()=>{
+    const b=getB();if(!b)return;
+    if(b.type==='fire'){toast('火堆是村子的核心，無法拆除');return;}
+    if(!btn._armed){btn._armed=true;btn.textContent='確定拆除？';btn.classList.add('armed');clearTimeout(btn._t);btn._t=setTimeout(()=>{btn._armed=false;btn.textContent='拆除';btn.classList.remove('armed');},2800);}
+    else{btn._armed=false;btn.textContent='拆除';btn.classList.remove('armed');demolish(b,true);}
+  };
+}
+function updateInfo(){
+  const p=document.getElementById('bi');
+  if(infoB===null){p.hidden=true;return;}
+  const b=bldgs.find(x=>x.id===infoB);if(!b){closeInfo();return;}
+  const B=BT[b.type],N=needOf(b);let t='';
+  if(!b.done){t='材料　木頭 '+(b.wood||0)+'/'+N.wood+(N.stone?'　石頭 '+(b.stone||0)+'/'+N.stone:'');if(b.prog>0)t+='<br>建造進度 '+Math.floor(b.prog*100)+'%';}
+  else if(b.type==='fence')t='柵欄 '+b.segs.length+' 段';
+  else if(b.type==='fire')t='村子的核心，無法拆除';
+  else{
+    t='血量 '+Math.ceil(b.hp)+'/'+B.hp;
+    if(b.type==='hut'){
+      const occ=residents.filter(R=>R.inHut===b.id);t+='<br>居住 '+occ.length+'/2';
+      if(occ.length===2&&occ.some(R=>R.sex==='f')&&occ.some(R=>R.sex==='m'))t+='　繁殖 '+Math.floor(b.breed||0)+'/100 秒';
+      else if(occ.length)t+='<br>需要一男一女的成年居民才能繁殖';
+    }
+    if(b.type==='tower')t+='<br>'+(residents.some(R=>R.garrison===b.id)?'駐守中':'無人駐守');
+  }
+  document.getElementById('bitl').textContent=B.name+(b.done?'':'（藍圖）');
+  document.getElementById('bitx').innerHTML=t;
+  document.getElementById('bileave').hidden=!(b.type==='hut'&&residents.some(R=>R.inHut===b.id));
+  document.getElementById('bidel').disabled=b.type==='fire';
+  p.hidden=false;
+}
+function updateRi(){
+  const p=document.getElementById('ri');
+  if(!sel){p.hidden=true;return;}
+  p.hidden=false;
+  const st=sel.child?'小孩（效率減半）':sel.old?'老年':'成年';
+  p.innerHTML='<b>'+(sel.sex==='f'?'女':'男')+'　'+st+'</b><br>年齡 '+sel.age.toFixed(1)+' 天　壽命約 '+Math.round(sel.life)+' 天<br>血量 '+Math.ceil(sel.hp)+'/'+sel.maxhp+(sel.garrison?'　駐守中':'')+(sel.inHut?'　在茅屋中':'')+(sel.auto?'　自動：'+{wood:'木頭',stone:'石頭',food:'食物'}[sel.auto]:'');
+}
+function demolish(b,byPlayer){
+  const B=BT[b.type],N=needOf(b),w=Math.floor((b.done?N.wood:(b.wood||0))*.5),s=Math.floor((b.done?N.stone:(b.stone||0))*.5);
+  bldgs=bldgs.filter(q=>q!==b);
+  for(const R of residents.slice()){
+    if(R.garrison===b.id){R.garrison=null;R.x=b.x;R.y=b.y+40;if(!byPlayer)damageResident(R,20);}
+    if(R.inHut===b.id){R.inHut=null;R.x=b.x;R.y=b.y+38;R.speed=0;}
+  }
+  const spot=()=>{
+    if(b.segs&&b.segs.length){const g=b.segs[(Math.random()*b.segs.length)|0];return{x:(g.x1+g.x2)/2+(Math.random()-.5)*20,y:(g.y1+g.y2)/2+(Math.random()-.5)*20};}
+    return{x:b.x+(Math.random()-.5)*84,y:b.y+(Math.random()-.5)*50};
+  };
+  for(let i=0;i<w;i++){const p=spot();looseLogs.push({id:uid(),x:p.x,y:p.y,ang:Math.random()*3.14});}
+  for(let i=0;i<s;i++){const p=spot();looseStones.push({id:uid(),x:p.x,y:p.y,ang:Math.random()*3.14});}
+  fxBurst(b.x,b.y,22,'chip',70);fxBurst(b.x,b.y,8,'puff',60);
+  for(const r of['wood','stone'])if(stock[r]>capOf(r))stock[r]=capOf(r);
+  if(food.length>capOf('food'))food.length=capOf('food');
+  if(whOpen===b.type)closeWh();
+  if(infoB===b.id)closeInfo();
+  menuKey='';
+  toast(byPlayer?'已拆除'+B.name+(w+s?'，回收了一半的材料':''):B.name+(b.done?'被入侵者拆毀了':'的藍圖被破壞了'));
+}
+/* fence drawing: snap, chain, connected build queue */
+function fenceSnap(x,y,from){
+  let bx=x,by=y,bd=24;
+  for(const b of bldgs){if(b.type!=='fence')continue;for(const s of b.segs)for(const[px,py]of[[s.x1,s.y1],[s.x2,s.y2]]){const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;bx=px;by=py;}}}
+  if(bd<24)return{x:bx,y:by};
+  if(from){
+    const dx=x-from.x,dy=y-from.y,len=Math.hypot(dx,dy);
+    if(len>10){const a=Math.atan2(dy,dx),sa=Math.round(a/(Math.PI/4))*(Math.PI/4);if(Math.abs(angDiff(a,sa))<.1){x=from.x+Math.cos(sa)*len;y=from.y+Math.sin(sa)*len;}}
+  }
+  return{x,y};
+}
+function commitFence(end){
+  const F=fenceLine(fenceStart.x,fenceStart.y,end.x,end.y);
+  if(!fenceOK(F)){toast('這裡放不下柵欄');return;}
+  const id=bldgs.reduce((m,q)=>Math.max(m,q.id),0)+1;
+  bldgs.push({id,type:'fence',x:(F.x1+F.x2)/2,y:(F.y1+F.y2)/2,segs:F.segs,wood:0,stone:0,need:{wood:F.n*BT.fence.wood,stone:0},time:F.n*1.2,prog:0,hp:100,done:false});
+  fenceStart={x:F.x2,y:F.y2};
+}
+function drawFenceGhost(t){
+  if(!hover.in)return;
+  const p=toWorld(hover.x,hover.y);
+  if(!fenceStart){const q=fenceSnap(p.x,p.y,null);ctx.save();ctx.globalAlpha=.75;ctx.strokeStyle='#9fd2ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x,q.y-22);ctx.stroke();ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.stroke();ctx.restore();return;}
+  const q=fenceSnap(p.x,p.y,fenceStart),F=fenceLine(fenceStart.x,fenceStart.y,q.x,q.y);
+  drawFenceBlueprint({segs:F.segs,x:(F.x1+F.x2)/2,y:(F.y1+F.y2)/2,wood:0,need:{wood:F.n*BT.fence.wood,stone:0},prog:0,done:false},t,.75,fenceOK(F));
+}
+function fenceChain(b){
+  const out=[],seen=new Set([b.id]),queue=[b];
+  const ends=x=>[[x.segs[0].x1,x.segs[0].y1],[x.segs[x.segs.length-1].x2,x.segs[x.segs.length-1].y2]];
+  while(queue.length){
+    const c=queue.shift(),ce=ends(c);
+    for(const o of bldgs){
+      if(o.type!=='fence'||o.done||seen.has(o.id)||!o.segs.length)continue;
+      const oe=ends(o);
+      if(ce.some(p=>oe.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<6))){seen.add(o.id);out.push(o);queue.push(o);}
+    }
+  }
+  return out;
+}
+function commandBuild(b){
+  if(siteClaim(b)){busy();return;}
+  const queue=b.type==='fence'?fenceChain(b).filter(x=>!siteClaim(x)).map(x=>x.id):[];
+  startJob({k:'build',bid:b.id,queue},b.x,b.y);
+}
+function fenceBB(b){
+  let bb=b._bb;
+  if(!bb||bb.n!==b.segs.length){
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const s of b.segs){x0=Math.min(x0,s.x1,s.x2);y0=Math.min(y0,s.y1,s.y2);x1=Math.max(x1,s.x1,s.x2);y1=Math.max(y1,s.y1,s.y2);}
+    bb=b._bb={x0,y0,x1,y1,n:b.segs.length};
+  }
+  return bb;
+}
+function findPath(x0,y0,x1,y1){
+  return findPathCore(x0,y0,x1,y1,20,6000,18)||findPathCore(x0,y0,x1,y1,50,16000,18)||findPathCore(x0,y0,x1,y1,50,16000,12);
+}
+
 let last=performance.now();
 function frame(now){
   if(!inGame){running=false;return;}
@@ -2030,7 +2237,7 @@ function frame(now){
   for(const M of meats)items.push({k:7,x:M.x,y:M.y,M});
   for(const A of animals.values())items.push({k:8,x:A.x,y:A.y,A});
   for(const b of bldgs){if(b.type==='fence'&&b.done){for(const s of b.segs)items.push({k:12,x:(s.x1+s.x2)/2,y:Math.max(s.y1,s.y2),b,s});}else items.push({k:6,x:b.x,y:b.y,b});}
-  for(const R of residents)items.push({k:9,x:R.x,y:R.garrison?R.y+40:R.y,R});
+  for(const R of residents){if(R.inHut)continue;items.push({k:9,x:R.x,y:R.garrison?R.y+40:R.y,R});}
   for(const N of npcs)items.push({k:9,x:N.x,y:N.y,R:N});
   for(const I of invaders)items.push({k:11,x:I.x,y:I.y,I});
   items.sort((a,b)=>a.y-b.y);
@@ -2061,9 +2268,9 @@ function lsDel(k){try{localStorage.removeItem(k);}catch(e){}delete memStore[k];}
 function readSlot(i){const raw=lsGet(KEY+i);if(!raw)return null;try{const d=JSON.parse(raw);return d&&d.v===1?d:null;}catch(e){return null;}}
 let cur=null;
 function snapshot(){return{v:1,name:cur.name,created:cur.created,updated:Date.now(),playSec:Math.floor(playSec),seed:SEED,
-  res:residents.map(R=>({x:R.x,y:R.y,ang:R.ang,hp:R.hp,look:R.look,job:R.job,carry:R.carry,carryFood:R.carryFood,auto:R.auto,garrison:R.garrison})),
-  npcs:npcs.map(N=>({x:N.x,y:N.y,ang:N.ang,look:N.look})),inv:invaders.map(I=>({x:I.x,y:I.y,ang:I.ang,hp:I.hp})),wander,waveDay,wDay,rp,expAcc,techs:[...techs],research,dead:over,
-  cam:{x:cam.x,y:cam.y},zoom:zFree,bld:bldgs.map(b=>({id:b.id,type:b.type,x:b.x,y:b.y,wood:b.wood||0,stone:b.stone||0,prog:b.prog,done:b.done,hp:b.hp,t:b.t||0,time:b.time,need:b.need,segs:b.segs?b.segs.map(g=>({...g})):undefined})),
+  res:residents.map(R=>({x:R.x,y:R.y,ang:R.ang,hp:R.hp,look:R.look,job:R.job,carry:R.carry,carryFood:R.carryFood,auto:R.auto,garrison:R.garrison,sex:R.sex,age:R.age,life:R.life,child:R.child,inHut:R.inHut})),
+  npcs:npcs.map(N=>({x:N.x,y:N.y,ang:N.ang,look:N.look,sex:N.sex,age:N.age,life:N.life})),inv:invaders.map(I=>({x:I.x,y:I.y,ang:I.ang,hp:I.hp})),wander,waveDay,wDay,rp,expAcc,techs:[...techs],research,dead:over,
+  cam:{x:cam.x,y:cam.y},zoom:zFree,bld:bldgs.map(b=>({id:b.id,type:b.type,x:b.x,y:b.y,wood:b.wood||0,stone:b.stone||0,prog:b.prog,done:b.done,hp:b.hp,t:b.t||0,time:b.time,need:b.need,breed:b.breed||0,segs:b.segs?b.segs.map(g=>({...g})):undefined})),
   chopped:[...chopped],mined:[...mined],killed:[...killed],logs:looseLogs,stones:looseStones,meats,food,stock:{wood:stock.wood,stone:stock.stone},ate};}
 function saveGame(){if(cur&&inGame){const d=snapshot();d.rb=snaps;lsSet(KEY+cur.slot,JSON.stringify(d));}}
 function loadState(d,keep){
@@ -2071,8 +2278,8 @@ function loadState(d,keep){
   cam.x=d.cam.x;cam.y=d.cam.y;zFree=ZOOM=d.zoom;playSec=d.playSec||0;saveAcc=0;
   residents.length=0;npcs.length=0;invaders.length=0;
   const rs=d.res||[{x:d.me.x,y:d.me.y,ang:d.me.ang,job:d.job,carry:d.carry,carryFood:d.carryFood}];
-  for(const o of rs){const R=newResident(o.x,o.y,o.ang,o.look);R.hp=o.hp==null?100:o.hp;R.job=typeof o.job==='number'?{k:'build',bid:o.job}:(o.job||null);R.carry=o.carry===true?'log':(o.carry||false);R.carryFood=o.carryFood||0;R.auto=o.auto||null;R.garrison=o.garrison||null;residents.push(R);}
-  for(const o of d.npcs||[])npcs.push(newResident(o.x,o.y,o.ang,o.look));
+  for(const o of rs){const R=newResident(o.x,o.y,o.ang,o.look);R.hp=o.hp==null?100:o.hp;R.job=typeof o.job==='number'?{k:'build',bid:o.job}:(o.job||null);R.carry=o.carry===true?'log':(o.carry||false);R.carryFood=o.carryFood||0;R.auto=o.auto||null;R.garrison=o.garrison||null;applyPerson(R,o);residents.push(R);}
+  for(const o of d.npcs||[]){const N=newResident(o.x,o.y,o.ang,o.look);applyPerson(N,o);npcs.push(N);}
   for(const o of d.inv||[])invaders.push(newInvader(o.x,o.y,o.hp,o.ang));
   wander=d.wander||0;waveDay=d.waveDay||0;over=!!d.dead;wDay=d.wDay||0;rp=d.rp||0;expAcc=d.expAcc||0;techs=new Set(d.techs||[]);research=d.research?{...d.research}:null;techKey='';
   me=residents[0]||me;sel=null;controlling=false;setControl(false);
@@ -2289,7 +2496,7 @@ function show(v){
   $('backdrop').classList.toggle('off',v==='game');
   $('lobby').classList.toggle('off',v!=='lobby');
   $('saves').classList.toggle('off',v!=='saves');
-  $('menu').hidden=v!=='game';$('bmenu').hidden=v!=='game';$('hudcol').hidden=v!=='game';$('techBtn').hidden=v!=='game';if(v!=='game')setTech(false);if(v==='game')showOver(over);else document.getElementById('over').hidden=true;if(v==='game')requestAnimationFrame(jagAll);else{placing=null;updateMenu();}
+  $('menu').hidden=v!=='game';$('bmenu').hidden=v!=='game';$('hudcol').hidden=v!=='game';$('techBtn').hidden=v!=='game';$('rallyBtn').hidden=v!=='game';if(v!=='game')setTech(false);if(v==='game')showOver(over);else document.getElementById('over').hidden=true;if(v==='game')requestAnimationFrame(jagAll);else{placing=null;updateMenu();}
   embersOn=v!=='game';if(embersOn&&!eRun){eRun=true;requestAnimationFrame(emberFrame);}
 }
 /* build menu & HUD */
@@ -2335,12 +2542,15 @@ for(const t of Object.keys(BT)){
   document.querySelector('.bitems').append(btn);drawNewIcon(t,c2.getContext('2d'));
 }
 document.querySelectorAll('#spd button').forEach(b=>b.onclick=()=>{gameSpeed=+b.dataset.s;document.querySelectorAll('#spd button').forEach(x=>x.classList.toggle('on',x===b));});
+wireDel($('bidel'),()=>bldgs.find(b=>b.id===infoB));wireDel($('whdel'),()=>bldgs.find(b=>b.done&&b.type===whOpen));
+$('bix').onclick=closeInfo;$('rallyBtn').onclick=rallyAll;
+$('bileave').onclick=()=>{const b=bldgs.find(x=>x.id===infoB);if(b)for(const R of residents.slice())if(R.inHut===b.id)leaveHut(R);};
 $('techBtn').onclick=()=>setTech(!techOpen);$('techx').onclick=()=>setTech(false);
 $('tech').onclick=e=>{if(e.target.id==='tech')setTech(false);};
 for(const t of Object.keys(BT))$('b_'+t).onclick=()=>{if(bldgs.filter(b=>b.type===t).length>=BT[t].max)return;placing=placing===t?null:t;updateMenu();};
 $('rel').onclick=()=>setControl(false);
 $('whx').onclick=closeWh;
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(techOpen)setTech(false);else if(placing){placing=null;updateMenu();}else if(whOpen)closeWh();else if(controlling)setControl(false);}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(techOpen)setTech(false);else if(infoB!==null)closeInfo();else if(placing){placing=null;updateMenu();}else if(whOpen)closeWh();else if(controlling)setControl(false);}});
 $('ovBack').onclick=()=>{rollback();showOver(over);};
 $('ovLobby').onclick=()=>$('menu').click();
 $('startBtn').onclick=()=>{renderSlots();show('saves');};
